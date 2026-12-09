@@ -1,3 +1,7 @@
+import os
+from contextlib import nullcontext
+
+os.environ.setdefault("NO_ALBUMENTATIONS_UPDATE", "1")
 import torch
 import albumentations as A
 from albumentations.pytorch import ToTensorV2
@@ -13,13 +17,13 @@ from utils import (
     save_predictions_as_imgs)
 
 LEARNING_RATE=1e-4
-DEVICE="cuda" if torch.cuda.is_available() else "cpu"
-BATCH_SIZE=32
+DEVICE="cuda" if torch.cuda.is_available() else ("mps" if torch.backends.mps.is_available() else "cpu")
+BATCH_SIZE=32 if DEVICE == "cuda" else 8
 NUM_EPOCHS=1
-NUM_WORKERS=2
+NUM_WORKERS=2 if DEVICE == "cuda" else 0
 IMAGE_HEIGHT=160
 IMAGE_WIDTH=240
-PIN_MEMORY=True
+PIN_MEMORY=DEVICE == "cuda"
 LOAD_MODEL=True
 TRAIN_IMG_DIR ="data/train"
 TRAIN_MASK_DIR="data/train_masks"
@@ -33,14 +37,19 @@ def train(loader, model, optimizer, loss_fn, scaler):
         targets = targets.float().unsqueeze(1).to(device=DEVICE)
 
         # Forward pass
-        with torch.cuda.amp.autocast():
+        amp_ctx = torch.amp.autocast("cuda") if DEVICE == "cuda" else nullcontext()
+        with amp_ctx:
             prediction = model(data)
             loss = loss_fn(prediction, targets)
 
         optimizer.zero_grad()
-        scaler.scale(loss).backward()
-        scaler.step(optimizer)
-        scaler.update()
+        if scaler is not None:
+            scaler.scale(loss).backward()
+            scaler.step(optimizer)
+            scaler.update()
+        else:
+            loss.backward()
+            optimizer.step()
 
         # Update tqdm loop
         loop.set_postfix(loss=loss.item())
@@ -102,9 +111,10 @@ def main():
     )
 
     # Load previous checkpoint
-    if LOAD_MODEL:
+    checkpoint_path = "my_checkpoint.pth.tar"
+    if LOAD_MODEL and os.path.exists(checkpoint_path):
         checkpoint = torch.load(
-            "my_checkpoint.pth.tar",
+            checkpoint_path,
             map_location=DEVICE
         )
 
@@ -115,8 +125,10 @@ def main():
             model,
             device=DEVICE
         )
+    elif LOAD_MODEL:
+        print(f"=> Checkpoint '{checkpoint_path}' not found, starting from scratch")
 
-    scaler = torch.cuda.amp.GradScaler()
+    scaler = torch.amp.GradScaler("cuda") if DEVICE == "cuda" else None
 
     # Training
     for epoch in range(NUM_EPOCHS):

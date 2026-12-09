@@ -66,7 +66,7 @@ class UNet(nn.Module):
 
 def test():
     x = torch.randn((3, 1, 161, 161))
-    model = UNET(in_channels=1, out_channels=1)
+    model = UNet(in_channels=1, out_channels=1)
     preds = model(x)
     print(preds.shape)
     print(x.shape)
