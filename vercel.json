@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "app.py": {
+      "maxDuration": 300,
+      "excludeFiles": "{data/**,saved_images/**,my_checkpoint.pth.tar,model_weights.pth,__pycache__/**}"
+    }
+  }
+}

@@ -1,0 +1,7 @@
+data/
+saved_images/
+my_checkpoint.pth.tar
+model_weights.pth
+__pycache__/
+*.pyc
+.DS_Store
