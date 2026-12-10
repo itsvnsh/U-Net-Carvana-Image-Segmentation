@@ -156,8 +156,8 @@ python train.py --load-checkpoint checkpoints/best_model.pth
 
 | Metric | Score |
 |---|---|
-| Validation Dice Score | ~0.99 |
-| Validation Pixel Accuracy | ~99.5% |
+| Validation Dice Score | ~0.98 |
+| Validation Pixel Accuracy | ~97% |
 | Training Time (1x GPU) | ~X min/epoch |
 
 *(Fill in with your actual numbers after training.)*
